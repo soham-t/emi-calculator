@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home loan EMI planner</title>
+<meta name="description" content="Forward-looking home loan payment planner: pre-EMI interest during the moratorium, then EMIs, recalculated from next month whenever the rate, loan amount or prepayment changes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#123341);--land:light-dark(#fbfbf2,#0d1c24);--card:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#eef3f0);--soft:light-dark(rgba(19,36,46,.7),rgba(238,243,240,.72));--line:light-dark(rgba(19,36,46,.15),rgba(238,243,240,.16));--int:#d6127e;--prin:light-dark(#a8551b,#e08a4a);--font:Overpass,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--int);outline-offset:2px}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--sea);padding-block:26px 30px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end}
+h1{font-weight:800;font-size:clamp(30px,4vw,48px);line-height:1.05;margin:0}
+.lede{margin:10px 0 0;color:var(--soft);max-width:60ch}
+.next{text-align:right}
+.next small{display:block;color:var(--soft);font-size:14px}
+.next b{display:block;font-weight:800;font-size:clamp(36px,5vw,56px);line-height:1}
+.next span{font-size:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:24px}
+.fig{background:var(--land);border-radius:10px;padding:12px 14px}
+.fig small{display:block;font-size:13px;color:var(--soft)}
+.fig b{display:block;font-weight:800;font-size:24px;line-height:1.2}
+.fig span{font-size:13px;color:var(--soft)}
+.delta{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--land);border-left:5px solid var(--int);font-size:15px}
+.delta[hidden]{display:none}
+main{padding-block:28px 48px}
+.grid{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.panel h2,.out h2{font-weight:800;font-size:20px;line-height:1.1;margin:0 0 4px}
+.panel p.hint{margin:0 0 16px;color:var(--soft);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.field{display:flex;align-items:center;gap:8px}
+.field input,.field select{flex:1;min-height:44px;border:1px solid var(--line);background:var(--land);border-radius:8px;padding:0 12px;font-size:16px}
+.field .u{font-size:14px;color:var(--soft);white-space:nowrap}
+.sub{font-size:13px;color:var(--soft);margin-top:4px}
+.err{font-size:13px;color:var(--int);margin-top:4px}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:transparent;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--land)}
+.saved{font-size:13px;color:var(--soft);margin-top:10px}
+.out{display:grid;gap:28px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--land)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 8px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:220px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.col i{display:block;width:100%}
+.col .p{background:var(--prin)}
+.col .n{background:var(--int);border-radius:4px 4px 0 0}
+.col .v{position:absolute;bottom:calc(var(--h) + 4px);left:50%;transform:translateX(-50%);font-size:11px;color:var(--soft);white-space:nowrap}
+.xl{display:flex;gap:4px;margin-top:6px}
+.xl span{flex:1;text-align:center;font-size:11.5px;color:var(--soft);overflow:visible;white-space:nowrap}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
+th{text-align:right;font-size:13px;font-weight:600;color:var(--soft);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr:last-child td{border-bottom:0}
+tr.first td{background:light-dark(rgba(214,18,126,.07),rgba(214,18,126,.16))}
+tfoot td{font-weight:800;border-top:1px solid var(--line)}
+.tag{display:inline-block;font-size:12.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+.tag.emi{background:var(--prin);color:#fff;border-color:transparent}
+.log td button{min-height:36px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+footer{border-top:1px solid var(--line);padding-block:20px 36px;color:var(--soft);font-size:14px}
+footer ul{margin:6px 0 0;padding-left:18px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.next{text-align:left}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px}.col .v{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Home loan EMI planner</h1>
+    <p class="lede">Change the rate, loan amount or prepayment and every payment from the next one onwards is recalculated. The schedule always starts at your next payment date.</p>
+   </div>
+   <div class="next" aria-live="polite">
+    <small id="nextLbl">Next payment</small>
+    <b id="nextAmt">–</b>
+    <span id="nextNote"></span>
+   </div>
+  </div>
+  <div class="figs" id="figs"></div>
+  <div class="delta" id="delta" hidden></div>
+ </div>
+</header>
+<main class="band">
+ <div class="wrap grid">
+  <form class="panel" id="form" novalidate>
+   <h2>Your loan today</h2>
+   <p class="hint" id="exampleHint">Saved in this browser only. Changes apply from your next payment.</p>
+   <label for="rate">Current interest rate</label>
+   <div class="field"><input id="rate" type="number" inputmode="decimal" step="0.05" min="0" max="25"><span class="u">% a year</span></div>
+   <label for="loan">Total loan amount disbursed</label>
+   <div class="field"><input id="loan" type="number" inputmode="decimal" step="0.01" min="0"><span class="u">₹ lakh</span></div>
+   <div class="sub" id="loanSub"></div>
+   <label for="prepaid">Principal paid so far (prepayments)</label>
+   <div class="field"><input id="prepaid" type="number" inputmode="decimal" step="0.01" min="0"><span class="u">₹ lakh</span></div>
+   <div class="sub">Don't include regular EMIs: the planner deducts their principal itself.</div>
+   <div class="err" id="prepErr" hidden></div>
+   <label for="morM">Moratorium ends</label>
+   <div class="field"><select id="morM" aria-label="Moratorium end month"></select><select id="morY" aria-label="Moratorium end year"></select></div>
+   <div class="sub" id="morSub"></div>
+   <details>
+    <summary>Loan settings</summary>
+    <label for="stM">Tenure started</label>
+    <div class="field"><select id="stM" aria-label="Tenure start month"></select><select id="stY" aria-label="Tenure start year"></select></div>
+    <label for="tenure">Total tenure</label>
+    <div class="field"><input id="tenure" type="number" inputmode="numeric" step="1" min="12" max="480"><span class="u">months</span></div>
+    <label for="day">Payment day of month</label>
+    <div class="field"><input id="day" type="number" inputmode="numeric" step="1" min="1" max="28"><span class="u">th</span></div>
+    <div class="sub" id="tenSub"></div>
+   </details>
+   <div class="btns">
+    <button type="button" class="btn" id="undo">Undo last change</button>
+    <button type="button" class="btn" id="reset">Start over</button>
+   </div>
+   <div class="saved" id="saved"></div>
+  </form>
+  <div class="out">
+   <section aria-labelledby="schH">
+    <div class="head">
+     <h2 id="schH">Payments ahead</h2>
+     <div class="seg" role="group" aria-label="Months to show" id="hz">
+      <button type="button" data-h="12" aria-pressed="true">12 months</button>
+      <button type="button" data-h="24" aria-pressed="false">24</button>
+      <button type="button" data-h="36" aria-pressed="false">36</button>
+     </div>
+    </div>
+    <div class="chart">
+     <div class="bars" id="bars" role="img" aria-label="Monthly payments chart"></div>
+     <div class="xl" id="xl"></div>
+     <div class="key"><span><i style="background:var(--int)"></i>Interest</span><span><i style="background:var(--prin)"></i>Principal</span></div>
+    </div>
+   </section>
+   <section aria-labelledby="tabH">
+    <h2 id="tabH" style="margin-bottom:12px">Monthly schedule</h2>
+    <div class="scroll" id="table"></div>
+    <p class="note">Interest is charged monthly on the balance at the start of each month; a tranche released mid-month counts from the next payment.</p>
+   </section>
+   <section aria-labelledby="logH">
+    <h2 id="logH" style="margin-bottom:4px">Change history</h2>
+    <p class="note" style="margin:0 0 12px">Each change applies from the first payment after the day you made it. Past changes are replayed to work out how much principal your EMIs have already repaid.</p>
+    <div class="scroll" id="log"></div>
+   </section>
+  </div>
+ </div>
+</main>
+<footer class="band">
+ <div class="wrap">
+  <b>How the numbers are worked out</b>
+  <ul>
+   <li>Before the moratorium ends you pay interest only: balance × rate ÷ 12.</li>
+   <li>From the first EMI, the EMI is recalculated every month from the balance, the rate and the months left, so the loan always ends on the same date.</li>
+   <li>Balance = loan disbursed − prepayments − principal repaid through EMIs.</li>
+   <li>Your figures are stored only in this browser (local storage). Nothing is sent anywhere.</li>
+  </ul>
+ </div>
+</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='emi-planner-v1';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const EXAMPLE={rate:8.5,loan:50,prepaid:0,mor:2028*12+7};
+const DEF_SET={start:2025*12+8,tenure:360,day:10};
+
+/* month index = year*12 + (month 0-11) */
+const mi=(y,m)=>y*12+m;
+const mLabel=i=>MON[((i%12)+12)%12]+' '+Math.floor(i/12);
+const mShort=i=>MON[((i%12)+12)%12]+'-'+String(Math.floor(i/12)).slice(2);
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const lakh=v=>(v/1e5).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+' lakh';
+
+/* first payment month on or after a date, given payment day */
+function payMonthAfter(d,day){const i=mi(d.getFullYear(),d.getMonth());return d.getDate()<=day?i:i+1}
+
+let st=load();
+function load(){
+ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.log)&&s.log.length&&s.set)return s}catch(e){}
+ return {set:{...DEF_SET},log:[],example:true};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function current(){return st.log.length?st.log[st.log.length-1]:{...EXAMPLE,eff:payMonthAfter(new Date(),st.set.day),at:null}}
+
+function pmt(r,n,p){if(n<=0)return p;if(r===0)return p/n;const f=(1+r)**n;return p*r*f/(f-1)}
+
+/* simulate month by month; log entries apply from their eff month */
+function simulate(log,set,from,to){
+ const end=set.start+set.tenure-1;
+ const entries=log.length?log:[{...EXAMPLE,eff:from}];
+ const t0=Math.min(entries[0].eff,from);
+ let emiPrin=0,k=0;const rows=[];
+ for(let t=t0;t<=Math.min(to,end);t++){
+  while(k+1<entries.length&&entries[k+1].eff<=t)k++;
+  const e=entries[k];
+  const bal=Math.max(0,(e.loan-e.prepaid)*1e5-emiPrin);
+  const r=e.rate/1200;
+  const emiStart=e.mor+1;
+  let row;
+  if(bal<=0)row={t,type:'paid',bal:0,int:0,prin:0,pay:0,close:0};
+  else if(t<emiStart){const int=bal*r;row={t,type:'pre',bal,int,prin:0,pay:int,close:bal}}
+  else{const n=end-t+1,pay=pmt(r,n,bal),int=bal*r,prin=Math.min(bal,pay-int);emiPrin+=prin;row={t,type:'emi',bal,int,prin,pay,close:bal-prin,n}}
+  if(t>=from)rows.push(row);
+ }
+ return rows;
+}
+function outlook(log,set,from){
+ const end=set.start+set.tenure-1;
+ const all=simulate(log,set,from,end);
+ const e=log.length?log[log.length-1]:EXAMPLE;
+ const firstEmi=all.find(r=>r.type==='emi');
+ return {all,next:all[0],firstEmi,interest:all.reduce((a,r)=>a+r.int,0),end,emiStart:e.mor+1};
+}
+
+/* ---------- form ---------- */
+const years=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+function fillSel(id,opts){$(id).innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}
+fillSel('#morM',MON.map((m,i)=>[i,m]));fillSel('#morY',years(2025,2040).map(y=>[y,y]));
+fillSel('#stM',MON.map((m,i)=>[i,m]));fillSel('#stY',years(2010,2035).map(y=>[y,y]));
+let horizon=12;
+function toForm(){
+ const c=current();
+ $('#rate').value=c.rate;$('#loan').value=c.loan;$('#prepaid').value=c.prepaid;
+ $('#morM').value=c.mor%12;$('#morY').value=Math.floor(c.mor/12);
+ $('#stM').value=st.set.start%12;$('#stY').value=Math.floor(st.set.start/12);
+ $('#tenure').value=st.set.tenure;$('#day').value=st.set.day;
+}
+function readForm(){
+ const num=(id,min,max)=>{let v=parseFloat($(id).value);if(!isFinite(v))return null;return Math.min(max,Math.max(min,v))};
+ return {rate:num('#rate',0,25),loan:num('#loan',0,1e5),prepaid:num('#prepaid',0,1e5),mor:mi(+$('#morY').value,+$('#morM').value)};
+}
+let tmr=null;
+function onInput(){
+ clearTimeout(tmr);
+ const f=readForm();
+ const err=$('#prepErr');
+ if(f.rate===null||f.loan===null||f.prepaid===null){err.hidden=false;err.textContent='Fill in every amount to update the schedule.';return}
+ if(f.prepaid>f.loan){err.hidden=false;err.textContent='Prepayments can’t be more than the loan disbursed.';return}
+ err.hidden=true;
+ tmr=setTimeout(()=>commit(f),350);
+}
+function commit(f){
+ const c=current();
+ if(st.log.length&&c.rate===f.rate&&c.loan===f.loan&&c.prepaid===f.prepaid&&c.mor===f.mor)return;
+ const now=new Date();const eff=payMonthAfter(now,st.set.day);
+ const last=st.log[st.log.length-1];
+ const entry={...f,eff,at:now.toISOString()};
+ // edits on the same day replace that day's entry, so typing doesn't flood the history
+ if(last&&last.at&&new Date(last.at).toDateString()===now.toDateString()&&last.eff===eff){
+  st.log[st.log.length-1]=entry;
+ }else{
+  st.log.push(entry);
+ }
+ st.example=false;save();render();
+}
+function onSettings(){
+ const s={start:mi(+$('#stY').value,+$('#stM').value),tenure:Math.round(+$('#tenure').value)||360,day:Math.min(28,Math.max(1,Math.round(+$('#day').value)||10))};
+ st.set=s;
+ if(!st.log.length){commit(readForm());return}
+ save();render();
+}
+['#rate','#loan','#prepaid'].forEach(id=>$(id).addEventListener('input',onInput));
+['#morM','#morY'].forEach(id=>$(id).addEventListener('change',onInput));
+['#stM','#stY','#tenure','#day'].forEach(id=>$(id).addEventListener('change',onSettings));
+$('#form').addEventListener('submit',e=>e.preventDefault());
+$('#hz').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;horizon=+b.dataset.h;document.querySelectorAll('#hz button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('#undo').addEventListener('click',()=>{if(!st.log.length)return;st.log.pop();if(!st.log.length)st.example=true;save();toForm();render()});
+$('#reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){localStorage.removeItem(KEY);st=load();delete b.dataset.armed;b.textContent='Start over';toForm();render();return}b.dataset.armed='1';b.textContent='Click again to clear everything';setTimeout(()=>{delete b.dataset.armed;b.textContent='Start over'},4000)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.log.splice(+b.dataset.del,1);if(!st.log.length)st.example=true;save();toForm();render()});
+
+/* ---------- render ---------- */
+function render(){
+ const set=st.set,from=payMonthAfter(new Date(),set.day);
+ const log=st.log;
+ const o=outlook(log,set,from);
+ const c=current();
+ const end=o.end;
+ // header
+ const nx=o.next;
+ $('#nextLbl').textContent=nx?`Next payment · ${set.day} ${mLabel(nx.t)}`:'Next payment';
+ $('#nextAmt').textContent=nx?inr(nx.pay):'–';
+ $('#nextNote').textContent=nx?(nx.type==='pre'?'Interest only (pre-EMI)':nx.type==='emi'?'EMI':'Loan fully repaid'):'Loan tenure has ended';
+ const left=Math.max(0,end-from+1);
+ const firstEmiTxt=o.firstEmi?inr(o.firstEmi.pay):'–';
+ const twelve=o.all.slice(0,12).reduce((a,r)=>a+r.pay,0);
+ const inEmi=nx&&nx.type==='emi';
+ const F=[
+  [inEmi?'Current EMI':`EMI from ${set.day} ${mLabel(o.emiStart)}`,firstEmiTxt,inEmi?'recalculated each month':`${Math.max(0,end-o.emiStart+1)} EMIs to ${mLabel(end)}`],
+  ['Balance now',nx?inr(nx.bal):'₹0',`${lakh(c.loan*1e5)} disbursed − ${lakh(c.prepaid*1e5)} prepaid`+(nx&&Math.abs((c.loan-c.prepaid)*1e5-nx.bal)>1?' − EMI principal':'')],
+  ['Next 12 months',inr(twelve),`${mShort(from)} to ${mShort(from+11)}`],
+  ['Interest still to pay',inr(o.interest),`to ${mLabel(end)}`],
+  ['Months left',String(left),`of ${set.tenure}, ending ${mLabel(end)}`]
+ ];
+ $('#figs').innerHTML=F.map(([l,v,s])=>`<div class="fig"><small>${l}</small><b>${v}</b><span>${s}</span></div>`).join('');
+ // what changed
+ const d=$('#delta');const last=log[log.length-1];
+ if(last&&log.length>1){
+  const prevLog=log.slice(0,-1);
+  const p=outlook(prevLog,set,from);const pc=log[log.length-2];
+  const parts=[];
+  if(pc.rate!==last.rate)parts.push(`rate ${pc.rate}% → ${last.rate}%`);
+  if(pc.loan!==last.loan)parts.push(`loan ${pc.loan} → ${last.loan} lakh`);
+  if(pc.prepaid!==last.prepaid)parts.push(`prepaid ${pc.prepaid} → ${last.prepaid} lakh`);
+  if(pc.mor!==last.mor)parts.push(`moratorium end ${mLabel(pc.mor)} → ${mLabel(last.mor)}`);
+  if(parts.length){
+   const nd=(o.next?.pay||0)-(p.next?.pay||0),ed=(o.firstEmi?.pay||0)-(p.firstEmi?.pay||0),id=o.interest-p.interest;
+   const sign=v=>(v>0?'+':v<0?'−':'')+inr(Math.abs(v));
+   d.hidden=false;
+   d.textContent=`Last change (${new Date(last.at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}): ${parts.join(', ')}. Next payment ${inr(p.next?.pay||0)} → ${inr(o.next?.pay||0)} (${sign(nd)}); EMI ${inr(p.firstEmi?.pay||0)} → ${inr(o.firstEmi?.pay||0)} (${sign(ed)}); interest still to pay ${sign(id)}.`;
+  }else d.hidden=true;
+ }else d.hidden=true;
+ // form helper text
+ $('#exampleHint').textContent=st.example?'These are example figures. Enter yours; they’re saved in this browser only.':'Saved in this browser only. Changes apply from your next payment.';
+ $('#loanSub').textContent=`Balance on which interest is charged: ${lakh(Math.max(0,(c.loan-c.prepaid)*1e5))} before EMI principal.`;
+ $('#morSub').textContent=`First EMI on ${set.day} ${mLabel(c.mor+1)}.`;
+ $('#tenSub').textContent=`Loan ends ${mLabel(end)}. ${left} months left from ${mLabel(from)}.`;
+ $('#saved').textContent=st.example?'':`Last saved ${new Date(last.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`;
+ $('#undo').disabled=!log.length;
+ // chart
+ const rows=o.all.slice(0,horizon);
+ const max=Math.max(1,...rows.map(r=>r.pay));
+ $('#bars').innerHTML=rows.map((r,i)=>{const hi=r.int/max*100,hp=r.prin/max*100,h=hi+hp;return `<div class="col ${r.type}" style="--h:${h}%" title="${mLabel(r.t)}: ${inr(r.pay)} (interest ${inr(r.int)}, principal ${inr(r.prin)})">${horizon<=12||i%3===0?`<span class="v">${Math.round(r.pay/1000)}k</span>`:''}<i class="n" style="height:${hi}%"></i>${hp?`<i class="p" style="height:${hp}%"></i>`:''}</div>`}).join('');
+ $('#bars').setAttribute('aria-label',`Monthly payments from ${mLabel(from)}: `+rows.map(r=>`${mShort(r.t)} ${inr(r.pay)}`).join(', '));
+ $('#xl').innerHTML=rows.map((r,i)=>`<span>${horizon<=12||i%3===0?mShort(r.t):''}</span>`).join('');
+ // table
+ const tot=rows.reduce((a,r)=>({pay:a.pay+r.pay,int:a.int+r.int,prin:a.prin+r.prin}),{pay:0,int:0,prin:0});
+ $('#table').innerHTML=rows.length?`<table><thead><tr><th>Month</th><th>Type</th><th>Opening balance</th><th>Interest</th><th>Principal</th><th>Payment</th><th>Closing balance</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.type==='emi'&&(i===0||rows[i-1].type!=='emi')?'first':''}"><td>${set.day} ${mLabel(r.t)}</td><td><span class="tag ${r.type}">${r.type==='pre'?'Pre-EMI':r.type==='emi'?'EMI':'Repaid'}</span></td><td>${inr(r.bal)}</td><td>${inr(r.int)}</td><td>${inr(r.prin)}</td><td><b>${inr(r.pay)}</b></td><td>${inr(r.close)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Total, ${rows.length} months</td><td>${inr(tot.int)}</td><td>${inr(tot.prin)}</td><td>${inr(tot.pay)}</td><td></td></tr></tfoot></table>`:'<p>No payments left in the tenure.</p>';
+ // log
+ $('#log').innerHTML=log.length?`<table class="log"><thead><tr><th>Changed on</th><th>Applies from</th><th>Rate</th><th>Loan</th><th>Prepaid</th><th>Moratorium ends</th><th></th></tr></thead><tbody>${log.map((e,i)=>`<tr><td>${new Date(e.at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</td><td>${mLabel(e.eff)}</td><td>${e.rate}%</td><td>${e.loan} lakh</td><td>${e.prepaid} lakh</td><td>${mLabel(e.mor)}</td><td><button type="button" data-del="${i}" aria-label="Delete change from ${mLabel(e.eff)}">Delete</button></td></tr>`).slice().reverse().join('')}</tbody></table>`:'<p class="note">No changes yet. Enter your figures on the left to start the history.</p>';
+}
+toForm();render();
+setInterval(render,60*60e3);
+window.__emi={simulate,outlook,pmt,st:()=>st,commit,payMonthAfter,mi};
+}
+</script>
+</body>
+</html>
